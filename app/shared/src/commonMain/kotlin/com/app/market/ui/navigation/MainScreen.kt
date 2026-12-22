@@ -230,6 +230,7 @@ fun MainPage(
                     onNavigateIgnored = { navigator.push(Route.IgnoredApps) },
                     onNavigateManualUpdate = { navigator.push(Route.ManualUpdate) },
                     onNavigateUpdateHistory = { navigator.push(Route.UpdateHistory) },
+                    onNavigateUpdateSources = { navigator.push(Route.UpdateSources) },
                     onNavigateSavedPackages = { navigator.push(Route.SavedPackages) },
                     onNavigateDownloadingApps = { navigator.push(Route.DownloadingApps) },
                     onNavigateAbout = { navigator.push(Route.About) },

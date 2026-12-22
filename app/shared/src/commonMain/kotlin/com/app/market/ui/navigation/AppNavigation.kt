@@ -24,6 +24,7 @@ import com.app.market.ui.screen.SavedPackagesScreen
 import com.app.market.ui.screen.ThemeSettingsScreen
 import com.app.market.ui.screen.TodayArticleScreen
 import com.app.market.ui.screen.UpdateHistoryScreen
+import com.app.market.ui.screen.UpdateSourcesScreen
 import com.app.market.viewmodel.AppDetailViewModel
 import com.app.market.viewmodel.DeviceProfileViewModel
 import com.app.market.viewmodel.DownloadingAppsViewModel
@@ -207,6 +208,12 @@ fun AppNavigation(
                             )
                         )
                     },
+                    onBack = { navigator.pop() },
+                )
+            }
+            entry<Route.UpdateSources>(swipeDismiss = swipeBackDirection) {
+                UpdateSourcesScreen(
+                    viewModel = updatesViewModel,
                     onBack = { navigator.pop() },
                 )
             }

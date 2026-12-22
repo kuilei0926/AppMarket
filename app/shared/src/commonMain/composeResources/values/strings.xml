@@ -261,4 +261,6 @@
     <string name="image_save_unsupported">Saving images is only available on Android</string>
     <string name="filter_by_source">Filter by source</string>
     <string name="all_sources">All sources</string>
+    <string name="update_app_source">Source: %1$s</string>
+    <string name="update_sources_item_summary">Check for updates from this app store</string>
 </resources>

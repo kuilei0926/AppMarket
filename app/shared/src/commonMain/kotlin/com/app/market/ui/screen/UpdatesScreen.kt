@@ -69,6 +69,7 @@ import com.app.market.resources.num_updates_pending
 import com.app.market.resources.update
 import com.app.market.resources.update_all
 import com.app.market.resources.update_check_failed
+import com.app.market.resources.update_app_source
 import com.app.market.resources.updates_title
 import com.app.market.resources.version_transition
 import com.app.market.resources.version_transition_label
@@ -409,6 +410,12 @@ private fun UpdateItemRow(
                     }
                     Text(
                         text = updateSizeText(app),
+                        maxLines = 1,
+                        style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Text(
+                        text = stringResource(Res.string.update_app_source, appSourceLabel(app.source)),
                         maxLines = 1,
                         style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
