@@ -127,6 +127,14 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             return selected?.let(::setOf) ?: Default
         }
 
+        fun parseAll(raw: String?): Set<AppSource> {
+            if (raw.isNullOrBlank()) return setOf(DefaultUpdateSource)
+            val selected = entries.filter { source ->
+                source.capabilities.supportsUpdates && raw.split(',').any { it.trim() == source.token }
+            }.toSet()
+            return selected.ifEmpty { setOf(DefaultUpdateSource) }
+        }
+
         fun serialize(sources: Set<AppSource>): String =
             entries.filter { it in sources }.joinToString(",") { it.token }
 

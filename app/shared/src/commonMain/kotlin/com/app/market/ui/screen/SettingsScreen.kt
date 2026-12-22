@@ -111,7 +111,7 @@ fun SettingsTab(
     val showPromotions by updatesViewModel.showPromotions.collectAsStateWithLifecycle()
     val stripAppNameSubtitle by updatesViewModel.stripAppNameSubtitle.collectAsStateWithLifecycle()
     val selectedSource = AppSource.entries.firstOrNull { it in searchSources } ?: AppSource.Default.first()
-    val selectedUpdateSource by updatesViewModel.updateSource.collectAsStateWithLifecycle()
+    val selectedUpdateSources by updatesViewModel.updateSources.collectAsStateWithLifecycle()
     val searchCapabilities = selectedSource.capabilities
     val showSearchFilters = searchCapabilities.supportsSearchAdsFilter ||
             searchCapabilities.supportsQuickAppFilter ||
@@ -142,13 +142,21 @@ fun SettingsTab(
                         onSelectedIndexChange = { updatesViewModel.setTodaySource(todaySourceOptions[it]) },
                     )
                     if (appManagementSupported) {
-                        WindowDropdownPreference(
-                            title = stringResource(Res.string.update_source),
-                            summary = stringResource(Res.string.update_source_summary),
-                            items = updateSourceOptions.map { appSourceLabel(it) },
-                            selectedIndex = updateSourceOptions.indexOf(selectedUpdateSource).coerceAtLeast(0),
-                            onSelectedIndexChange = { updatesViewModel.setUpdateSource(updateSourceOptions[it]) },
-                        )
+                        updateSourceOptions.forEach { source ->
+                            SwitchPreference(
+                                title = appSourceLabel(source),
+                                summary = stringResource(Res.string.update_source_summary),
+                                checked = source in selectedUpdateSources,
+                                onCheckedChange = { checked ->
+                                    val next = if (checked) {
+                                        selectedUpdateSources + source
+                                    } else {
+                                        selectedUpdateSources - source
+                                    }
+                                    updatesViewModel.setUpdateSources(next)
+                                },
+                            )
+                        }
                     }
                     WindowDropdownPreference(
                         title = stringResource(Res.string.search_sources),
@@ -169,7 +177,7 @@ fun SettingsTab(
                             checked = updatesState.showSystemUpdates,
                             onCheckedChange = updatesViewModel::setShowSystemUpdates,
                         )
-                        if (installerState.deltaUpdateSupported && selectedUpdateSource.capabilities.supportsDeltaUpdates) {
+                        if (installerState.deltaUpdateSupported && selectedUpdateSources.any { it.capabilities.supportsDeltaUpdates }) {
                             SwitchPreference(
                                 title = stringResource(Res.string.installer_delta_update),
                                 summary = stringResource(Res.string.installer_delta_update_summary),

@@ -105,7 +105,7 @@
     <string name="search_sources">搜索来源</string>
     <string name="search_sources_summary">用于搜索和应用详情</string>
     <string name="update_source">更新来源</string>
-    <string name="update_source_summary">用于检查应用更新</string>
+    <string name="update_source_summary">可同时选择多个应用商店，并发检查更新，优先显示最高版本</string>
     <string name="today_source">今日来源</string>
     <string name="today_source_summary">用于今日页的内容</string>
     <string name="source_xiaomi">Xiaomi</string>
@@ -260,4 +260,6 @@
     <string name="image_saved">已保存到 Pictures/AppMarket</string>
     <string name="image_save_failed">保存图片失败</string>
     <string name="image_save_unsupported">保存图片仅在 Android 上可用</string>
+    <string name="filter_by_source">按来源筛选</string>
+    <string name="all_sources">全部来源</string>
 </resources>

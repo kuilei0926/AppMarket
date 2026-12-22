@@ -7,6 +7,14 @@ import kotlin.test.assertEquals
 
 class UpdateSourceMergeTest {
     @Test
+    fun parsesMultipleUpdateSourcesAndIgnoresUnsupportedSources() {
+        assertEquals(
+            setOf(AppSource.XIAOMI, AppSource.VIVO, AppSource.OPPO),
+            AppSource.parseAll("xiaomi,vivo,oppo,wandoujia"),
+        )
+    }
+
+    @Test
     fun keepsHighestVersionForEachPackage() {
         val xiaomi = app("a", versionCode = 10, source = AppSource.XIAOMI)
         val wandoujia = app("a", versionCode = 12, source = AppSource.WANDOUJIA)
