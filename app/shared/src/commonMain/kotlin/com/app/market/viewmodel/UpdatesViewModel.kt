@@ -15,6 +15,9 @@ import com.app.market.domain.repository.PackageRepository
 import com.app.market.domain.repository.UpdatePreferencesRepository
 import com.app.market.platform.UiPlatform
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,6 +67,7 @@ class UpdatesViewModel(
     val searchSources: StateFlow<Set<AppSource>> = prefs.searchSources
     val todaySource: StateFlow<AppSource> = prefs.todaySource
     val updateSource: StateFlow<AppSource> = prefs.updateSource
+    val updateSources: StateFlow<Set<AppSource>> = prefs.updateSources
 
     // App-detail display toggles; consumed by the detail screen, surfaced here for the settings UI.
     val showAppComments: StateFlow<Boolean> = prefs.showAppComments
@@ -95,9 +99,9 @@ class UpdatesViewModel(
         // Seed the last result for an instant warm launch — reconciled against the installed set so
         // out-of-band updates don't flash a stale row. Only while the live check hasn't returned yet.
         viewModelScope.launch {
-            val selectedSource = prefs.updateSource.value
-            // The legacy cache is Xiaomi-owned. Never show it while a non-Xiaomi update source is selected.
-            val cached = if (selectedSource == AppSource.XIAOMI) {
+            val selectedSources = prefs.updateSources.value
+            // The legacy cache is Xiaomi-owned; only seed it when Xiaomi is among the selected sources.
+            val cached = if (AppSource.XIAOMI in selectedSources) {
                 sources.loadReconciledCachedUpdates()
             } else {
                 emptyList()
@@ -119,10 +123,10 @@ class UpdatesViewModel(
             }
         }
         viewModelScope.launch {
-            var activeSource = prefs.updateSource.value
-            prefs.updateSource.collect { nextSource ->
-                if (nextSource == activeSource) return@collect
-                activeSource = nextSource
+            var activeSources = prefs.updateSources.value
+            prefs.updateSources.collect { nextSources ->
+                if (nextSources == activeSources) return@collect
+                activeSources = nextSources
                 // Source-owned IDs, refs and delta metadata cannot survive a source switch.
                 _raw.value = RawUpdates(loading = initialCheckStarted)
                 if (initialCheckStarted) runCheck()
@@ -141,7 +145,8 @@ class UpdatesViewModel(
     fun setHomePage(value: HomePage) = persist { prefs.setHomePage(value) }
     fun setSearchSource(value: AppSource) = persist { prefs.setSearchSources(setOf(value)) }
     fun setTodaySource(value: AppSource) = persist { prefs.setTodaySource(value) }
-    fun setUpdateSource(value: AppSource) = persist { prefs.setUpdateSource(value) }
+    fun setUpdateSource(value: AppSource) = persist { prefs.setUpdateSources(setOf(value)) }
+    fun setUpdateSources(value: Set<AppSource>) = persist { prefs.setUpdateSources(value) }
 
     fun startInitialCheck() {
         if (initialCheckStarted) return
@@ -156,18 +161,31 @@ class UpdatesViewModel(
         }
         checkJob = viewModelScope.launch {
             try {
-                val selectedSource = prefs.updateSource.value
-                var latestLiveUpdates: List<MarketAppInfo>? = null
-                sources.checkUpdatesFlow(selectedSource).collect { updates ->
-                    latestLiveUpdates = updates
-                    _raw.update { current ->
-                        current.copy(
-                            all = preserveKnownDeltaSizes(current.all, updates),
-                            appListPermissionRequired = false,
-                        )
-                    }
+                val selectedSources = prefs.updateSources.value
+                val sourceResults = coroutineScope {
+                    selectedSources.map { source ->
+                        async {
+                            var latest: List<MarketAppInfo>? = null
+                            try {
+                                sources.checkUpdatesFlow(source).collect { latest = it }
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: InstalledPackagesUnavailableException) {
+                                throw error
+                            } catch (_: Throwable) {
+                                // A failed store must not prevent results from the other selected stores.
+                            }
+                            latest
+                        }
+                    }.awaitAll()
                 }
-                val finalUpdates = latestLiveUpdates ?: _raw.value.all
+                val successfulResults = sourceResults.filterNotNull()
+                if (successfulResults.isEmpty()) {
+                    _raw.update { it.copy(loading = false, checkFailed = true, appListPermissionRequired = false) }
+                    return@launch
+                }
+                val mergedUpdates = successfulResults.fold(emptyList(), ::mergeUpdateSources)
+                val finalUpdates = preserveKnownDeltaSizes(_raw.value.all, mergedUpdates)
                 _raw.update {
                     it.copy(
                         loading = false,
@@ -176,8 +194,10 @@ class UpdatesViewModel(
                         all = finalUpdates,
                     )
                 }
-                // The persisted cache predates source-aware rows and is Xiaomi-only.
-                if (selectedSource == AppSource.XIAOMI) prefs.saveCachedUpdates(finalUpdates)
+                // Keep the legacy Xiaomi cache Xiaomi-only; never persist rows owned by other stores.
+                if (AppSource.XIAOMI in selectedSources) {
+                    prefs.saveCachedUpdates(finalUpdates.filter { it.source == AppSource.XIAOMI })
+                }
             } catch (_: InstalledPackagesUnavailableException) {
                 _raw.update { it.copy(loading = false, checkFailed = false, appListPermissionRequired = true) }
             } catch (e: CancellationException) {

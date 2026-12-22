@@ -65,6 +65,8 @@ internal class UpdatePreferencesRepositoryImpl(
     override val todaySource: StateFlow<AppSource> = _todaySource.asStateFlow()
     private val _updateSource = MutableStateFlow(AppSource.DefaultUpdateSource)
     override val updateSource: StateFlow<AppSource> = _updateSource.asStateFlow()
+    private val _updateSources = MutableStateFlow(setOf(AppSource.DefaultUpdateSource))
+    override val updateSources: StateFlow<Set<AppSource>> = _updateSources.asStateFlow()
     private val _permanentIgnores = MutableStateFlow<List<IgnoredUpdate>>(emptyList())
     override val permanentIgnores: StateFlow<List<IgnoredUpdate>> = _permanentIgnores.asStateFlow()
     private val _onceIgnores = MutableStateFlow<List<IgnoredUpdate>>(emptyList())
@@ -95,6 +97,9 @@ internal class UpdatePreferencesRepositoryImpl(
             },
             observe("updateSource", preferences.observe(UpdatePreferenceKeys.UpdateSource)) {
                 _updateSource.value = AppSource.fromToken(it) ?: AppSource.DefaultUpdateSource
+            },
+            observe("updateSources", preferences.observe(UpdatePreferenceKeys.UpdateSources)) {
+                _updateSources.value = AppSource.parseAll(it ?: _updateSource.value.token)
             },
             observe("permanentIgnores", preferences.observe(UpdatePreferenceKeys.PermanentIgnores)) {
                 _permanentIgnores.value = parseIgnored(it)
@@ -160,7 +165,13 @@ internal class UpdatePreferencesRepositoryImpl(
         preferences.put(UpdatePreferenceKeys.TodaySource, value.todayOrDefault().token)
 
     override suspend fun setUpdateSource(value: AppSource) =
-        preferences.put(UpdatePreferenceKeys.UpdateSource, value.token)
+        setUpdateSources(setOf(value))
+
+    override suspend fun setUpdateSources(value: Set<AppSource>) {
+        val selected = value.filter { it.capabilities.supportsUpdates }.toSet()
+            .ifEmpty { setOf(AppSource.DefaultUpdateSource) }
+        preferences.put(UpdatePreferenceKeys.UpdateSources, AppSource.serialize(selected))
+    }
 
     override fun isIgnored(app: MarketAppInfo): Boolean {
         if (_permanentIgnores.value.any { it.packageName == app.packageName }) return true

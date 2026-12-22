@@ -104,7 +104,7 @@
     <string name="search_sources">Search sources</string>
     <string name="search_sources_summary">Used for search and app details</string>
     <string name="update_source">Update source</string>
-    <string name="update_source_summary">Used to check for app updates</string>
+    <string name="update_source_summary">Select multiple stores to check concurrently and keep the highest version</string>
     <string name="today_source">Today source</string>
     <string name="today_source_summary">Used for Today page content</string>
     <string name="source_xiaomi">Xiaomi</string>
@@ -259,4 +259,6 @@
     <string name="image_saved">Saved to Pictures/AppMarket</string>
     <string name="image_save_failed">Could not save the image</string>
     <string name="image_save_unsupported">Saving images is only available on Android</string>
+    <string name="filter_by_source">Filter by source</string>
+    <string name="all_sources">All sources</string>
 </resources>

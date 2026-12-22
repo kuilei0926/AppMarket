@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.market.domain.model.download.DownloadState
+import com.app.market.domain.model.market.AppSource
 import com.app.market.domain.model.market.MarketAppInfo
 import com.app.market.platform.UiPlatform
 import com.app.market.resources.Res
@@ -56,6 +57,8 @@ import com.app.market.resources.app_list_permission_required
 import com.app.market.resources.back
 import com.app.market.resources.collapse_change_log
 import com.app.market.resources.expand_change_log
+import com.app.market.resources.filter_by_source
+import com.app.market.resources.all_sources
 import com.app.market.resources.go_to_settings
 import com.app.market.resources.ignore_once
 import com.app.market.resources.ignore_permanent
@@ -78,16 +81,20 @@ import com.app.market.ui.component.MainTabScaffold
 import com.app.market.ui.component.PageVerticalPadding
 import com.app.market.ui.model.AppActionKind
 import com.app.market.ui.util.appDisplayName
+import com.app.market.ui.util.appSourceLabel
 import com.app.market.ui.util.formatSize
 import com.app.market.viewmodel.UpdatesViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -100,12 +107,42 @@ fun UpdatesTab(
 ) {
     val uiPlatform = koinInject<UiPlatform>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedUpdateSources by viewModel.updateSources.collectAsStateWithLifecycle()
+    var sourceFilter by remember { mutableStateOf<AppSource?>(null) }
+    val activeSourceFilter = sourceFilter?.takeIf { it in selectedUpdateSources }
+    val sourceFilterEntry = DropdownEntry(
+        items = listOf(
+            DropdownItem(
+                text = stringResource(Res.string.all_sources),
+                selected = activeSourceFilter == null,
+                onClick = { sourceFilter = null },
+            ),
+        ) + selectedUpdateSources.sortedBy { it.ordinal }.map { source ->
+            DropdownItem(
+                text = appSourceLabel(source),
+                selected = activeSourceFilter == source,
+                onClick = { sourceFilter = source },
+            )
+        },
+    )
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
     MainTabScaffold(
-        title = stringResource(Res.string.nav_updates)
+        title = stringResource(Res.string.nav_updates),
+        actions = {
+            OverlayIconDropdownMenu(entry = sourceFilterEntry) {
+                Icon(
+                    imageVector = MiuixIcons.MoreCircle,
+                    contentDescription = stringResource(Res.string.filter_by_source),
+                )
+            }
+        },
     ) { topPadding, backdropModifier, scrollBehavior ->
+        val visibleUpdates = remember(state.updates, activeSourceFilter) {
+            if (activeSourceFilter == null) state.updates
+            else state.updates.filter { it.source == activeSourceFilter }
+        }
         val listPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
@@ -113,7 +150,7 @@ fun UpdatesTab(
             bottom = bottomPadding + PageVerticalPadding,
         )
         val content = when {
-            state.updates.isNotEmpty() -> UpdatesContent.Cards
+            visibleUpdates.isNotEmpty() -> UpdatesContent.Cards
             state.loading -> UpdatesContent.Loading
             state.appListPermissionRequired -> UpdatesContent.PermissionRequired
             state.checkFailed -> UpdatesContent.Error
@@ -146,7 +183,7 @@ fun UpdatesTab(
                 )
 
                 UpdatesContent.Cards -> UpdatesCardList(
-                    updates = state.updates,
+                    updates = visibleUpdates,
                     downloadStates = downloadStates,
                     listState = listState,
                     listPadding = listPadding,
