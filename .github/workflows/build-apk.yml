@@ -14,17 +14,17 @@ jobs:
       - name: Setup JDK
         uses: actions/setup-java@v4
         with:
-          java-version: '8'
+          java-version: '17'
           distribution: temurin
 
       - name: Build APK
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-          
-       - name: Upload APK
-         uses: actions/upload-artifact@v4
-         with:
-               name: AppMarket APK
-               path: |
-                 app/android/build/outputs/apk/release/*.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppMarket APK
+          path: app/android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
