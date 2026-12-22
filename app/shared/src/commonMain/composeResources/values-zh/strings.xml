@@ -262,4 +262,6 @@
     <string name="image_save_unsupported">保存图片仅在 Android 上可用</string>
     <string name="filter_by_source">按来源筛选</string>
     <string name="all_sources">全部来源</string>
+    <string name="update_app_source">来源：%1$s</string>
+    <string name="update_sources_item_summary">从该应用商店检查应用更新</string>
 </resources>

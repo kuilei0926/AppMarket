@@ -96,6 +96,7 @@ fun SettingsTab(
     onNavigateIgnored: () -> Unit,
     onNavigateManualUpdate: () -> Unit,
     onNavigateUpdateHistory: () -> Unit,
+    onNavigateUpdateSources: () -> Unit,
     onNavigateSavedPackages: () -> Unit,
     onNavigateDownloadingApps: () -> Unit,
     onNavigateAbout: () -> Unit,
@@ -131,7 +132,6 @@ fun SettingsTab(
         ) {
             item {
                 val sourceOptions = AppSource.entries
-                val updateSourceOptions = AppSource.entries.filter { it.capabilities.supportsUpdates }
                 val todaySourceOptions = AppSource.entries.filter { it.capabilities.supportsTodayFeed }
                 Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     WindowDropdownPreference(
@@ -142,21 +142,11 @@ fun SettingsTab(
                         onSelectedIndexChange = { updatesViewModel.setTodaySource(todaySourceOptions[it]) },
                     )
                     if (appManagementSupported) {
-                        updateSourceOptions.forEach { source ->
-                            SwitchPreference(
-                                title = appSourceLabel(source),
-                                summary = stringResource(Res.string.update_source_summary),
-                                checked = source in selectedUpdateSources,
-                                onCheckedChange = { checked ->
-                                    val next = if (checked) {
-                                        selectedUpdateSources + source
-                                    } else {
-                                        selectedUpdateSources - source
-                                    }
-                                    updatesViewModel.setUpdateSources(next)
-                                },
-                            )
-                        }
+                        ArrowPreference(
+                            title = stringResource(Res.string.update_source),
+                            summary = stringResource(Res.string.update_source_summary),
+                            onClick = onNavigateUpdateSources,
+                        )
                     }
                     WindowDropdownPreference(
                         title = stringResource(Res.string.search_sources),
