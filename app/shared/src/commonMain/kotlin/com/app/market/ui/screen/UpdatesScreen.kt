@@ -132,9 +132,11 @@ fun UpdatesTab(
         title = stringResource(Res.string.nav_updates),
         actions = {
             OverlayIconDropdownMenu(entry = sourceFilterEntry) {
-                Icon(
-                    imageVector = MiuixIcons.MoreCircle,
-                    contentDescription = stringResource(Res.string.filter_by_source),
+                Text(
+                    text = "⋮",
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontSize = 24.sp,
+                    lineHeight = 24.sp,
                 )
             }
         },
